@@ -1,6 +1,12 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
+*.checkpoint
+*.ckpt
+*.npz
+*.npy
+*.tmp
+artifacts/
