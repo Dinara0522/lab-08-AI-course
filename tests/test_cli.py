@@ -35,3 +35,15 @@ def test_invalid_arguments_are_rejected_without_traceback():
     invalid = run("train", "--fee", -1, "--days", 0, "--seed", 1, "--out", "x.json")
     assert invalid.returncode != 0
     assert "Traceback" not in invalid.stderr
+
+def test_compare_emits_all_three_routes_as_json():
+    compared = run("compare", "--fee", 0, "--days", 20, "--n-seeds", 2)
+    assert compared.returncode == 0, compared.stderr
+    result = json.loads(compared.stdout)
+    assert result["fee"] == 0
+    assert result["days"] == 20
+    assert result["n_seeds"] == 2
+    assert [row["route"] for row in result["routes"]] == [
+        "order-up-to sweep", "value iteration", "Q-learning"
+    ]
+    assert "Traceback" not in compared.stderr
