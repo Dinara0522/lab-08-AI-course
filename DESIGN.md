@@ -32,7 +32,7 @@ Saving only the seed and number of days would make every resume replay all previ
 | Truncated or invalid JSON | Rejected before evaluation or writing | `test_corrupt_checkpoint_is_rejected` |
 | Invalid CLI argument | Non-zero exit with usage/error message | `test_invalid_arguments_are_rejected_without_traceback` |
 | Resume fee/seed/settings mismatch | Rejected before replacing output | `test_resume_mismatch_does_not_overwrite_output` |
-| Invalid checkpoint schema or RNG state | Validation rejects it | Checkpoint validation tests |
+| Unsupported checkpoint version or invalid agent RNG state | Rejected with a concise error before evaluation | `test_checkpoint_rejects_unknown_version_and_invalid_rng` |
 
 One limitation is that the JSON payload does not have a cryptographic checksum. A carefully modified but schema-valid checkpoint could be accepted. A canonical-payload digest could detect this, but would require another versioned field.
 
