@@ -101,7 +101,8 @@ def validate_checkpoint(data: Any) -> dict[str, Any]:
 
     env = InventoryEnv(params)
     env.set_state(data["environment"])
-    if env._stock is None or data["state"] != env._stock:
+    restored_environment = env.get_state()
+    if restored_environment["stock"] is None or data["state"] != restored_environment["stock"]:
         raise ValueError("checkpoint learner and environment states do not match")
     _restore_rng(data["agent_rng"])
     return data
