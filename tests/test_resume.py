@@ -61,3 +61,53 @@ def test_resume_mismatch_does_not_overwrite_output(tmp_path):
         raise AssertionError("mismatched fee should fail")
     assert original.read_bytes() == before
     assert not destination.exists()
+
+def test_checkpoint_rejects_unknown_version_and_invalid_rng(tmp_path):
+    import json
+
+    checkpoint = tmp_path / "valid.json"
+    train(100, 12, 9, checkpoint)
+    original = json.loads(checkpoint.read_text(encoding="utf-8"))
+
+    wrong_version = tmp_path / "wrong-version.json"
+    changed = dict(original)
+    changed["format_version"] = 999
+    wrong_version.write_text(json.dumps(changed), encoding="utf-8")
+
+    bad_rng = tmp_path / "bad-rng.json"
+    changed = dict(original)
+    changed["agent_rng"] = {"bit_generator": "not-a-generator"}
+    bad_rng.write_text(json.dumps(changed), encoding="utf-8")
+
+    for path in (wrong_version, bad_rng):
+        result = subprocess.run(
+            [sys.executable, "-m", "shoplearn", "evaluate", str(path)],
+            text=True, capture_output=True,
+        )
+        assert result.returncode != 0
+        assert result.stdout == ""
+        assert "Traceback" not in result.stderr
+        assert "error:" in result.stderr
+
+
+def test_training_matches_supplied_run_q_learning_loop(tmp_path):
+    from lab08_core import ShopParams, run_q_learning
+    from shoplearn.learners import epsilon_greedy, q_update
+
+    checkpoint = tmp_path / "trained.json"
+    fee, days, seed = 125, 313, 29
+    train(fee, days, seed, checkpoint)
+    saved = np.asarray(load_checkpoint(checkpoint)["q"], dtype=np.float64)
+
+    captured = {}
+
+    def capture_q_and_choose(q, state, epsilon, mask, rng):
+        captured["q"] = q
+        return epsilon_greedy(q, state, epsilon, mask, rng)
+
+    run_q_learning(
+        ShopParams(order_fixed_cost=fee), 0.95, days, seed,
+        capture_q_and_choose, q_update,
+    )
+    reference = captured["q"]
+    assert saved.tobytes() == reference.tobytes()
